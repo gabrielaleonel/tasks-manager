@@ -84,6 +84,7 @@ sast:
 dependency-check:
   stage: dependency-check
   script:
+    - mkdir -p dependency-check-report
     - wget -q https://github.com/jeremylong/DependencyCheck/releases/download/v9.0.0/dependency-check-9.0.0-release.zip
     - unzip -q dependency-check-9.0.0-release.zip
     - ./dependency-check/bin/dependency-check.sh

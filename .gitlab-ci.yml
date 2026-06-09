@@ -136,7 +136,7 @@ deploy-stage:
 # ====================
 # STAGE 7: DAST (OWASP ZAP)
 # ====================
-dast:
+zap-scan:
   stage: dast
   image: zaproxy/zap-stable
   script:

@@ -3,8 +3,6 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from flask import render_template, url_for, flash, redirect, request, abort
-from sqlalchemy import func
-
 from todo_project import app, db, bcrypt
 from todo_project.forms import (
     LoginForm, RegistrationForm, UpdateUserInfoForm,
@@ -17,7 +15,11 @@ login_attempts = defaultdict(list)
 
 
 def _is_rate_limited(ip):
-    now = datetime.now(timezone.utc).replace(tzinfo=None) if sys.version_info >= (3, 12) else datetime.utcnow()
+    now = (
+        datetime.now(timezone.utc).replace(tzinfo=None)
+        if sys.version_info >= (3, 12)
+        else datetime.utcnow()
+    )
     login_attempts[ip] = [
         t for t in login_attempts[ip]
         if now - t < timedelta(minutes=5)

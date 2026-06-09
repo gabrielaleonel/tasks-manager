@@ -3,7 +3,7 @@ import secrets
 import logging
 from datetime import timedelta
 
-from flask import Flask, request
+from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_bcrypt import Bcrypt
@@ -45,6 +45,7 @@ if not app.debug and not app.testing:
 
     app.logger.setLevel(logging.INFO)
 
+
 @app.after_request
 def add_security_headers(response):
     response.headers['X-Content-Type-Options'] = 'nosniff'
@@ -60,7 +61,8 @@ def add_security_headers(response):
     response.headers['Server'] = 'Todo-App'
     return response
 
-from todo_project import routes
+
+from todo_project import routes  # noqa: E402
 
 with app.app_context():
     db.create_all()

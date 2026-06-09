@@ -218,16 +218,17 @@ monitoring:
   stage: monitoring
   script:
     - pip install -q requests
-    - python -c "
-import requests
-try:
-    r = requests.get('http://tasks.example.com', timeout=10)
-    print(f'Health check: {r.status_code}')
-    assert r.status_code == 200
-except Exception as e:
-    print(f'Health check failed: {e}')
-    exit(1)
-"
+    - |
+      python -c "
+      import requests
+      try:
+          r = requests.get('http://tasks.example.com', timeout=10)
+          print(f'Health check: {r.status_code}')
+          assert r.status_code == 200
+      except Exception as e:
+          print(f'Health check failed: {e}')
+          exit(1)
+      "
   when: always
   only:
     - master

@@ -16,7 +16,7 @@ stages:
   - dependency-check
   - build
   - deploy-stage
-  - dast
+  - zap-scan
   - review
   - deploy-prod
   - monitoring
@@ -137,7 +137,7 @@ deploy-stage:
 # STAGE 7: DAST (OWASP ZAP)
 # ====================
 zap-scan:
-  stage: dast
+  stage: zap-scan
   image: zaproxy/zap-stable
   script:
     - zap-full-scan.py

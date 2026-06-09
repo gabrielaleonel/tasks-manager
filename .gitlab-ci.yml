@@ -45,6 +45,7 @@ lint:
 test:
   stage: test
   before_script:
+    - pip install -q -r requirements.txt
     - pip install -q pytest pytest-cov
   script:
     - pytest tests/ -v --cov=todo_project --cov-report=xml --cov-report=term --junitxml=test-report.xml

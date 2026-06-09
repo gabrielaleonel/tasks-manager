@@ -61,3 +61,6 @@ def add_security_headers(response):
     return response
 
 from todo_project import routes
+
+with app.app_context():
+    db.create_all()

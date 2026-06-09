@@ -59,7 +59,7 @@ Click the **View All Task** link in the side-bar to see all tasks. You can **Upd
 ![Image of Yaktocat](output/all-tasks.jpg)
 
 ## Account Settings
-Change your username and password. You can access this by clicking dropdown in the Navbar
+Change your username and pas    sword. You can access this by clicking dropdown in the Navbar
 
 ![Image of Yaktocat](output/account-settings.jpg)
 

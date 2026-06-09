@@ -177,11 +177,11 @@ review:
       # Check Dependency-Check for failures
       if [ -f dependency-check-report/dependency-check-report.json ]; then
         CRIT=$(python3 -c "
-import json
-with open('dependency-check-report/dependency-check-report.json') as f:
-    data = json.load(f)
-print(data.get('dependencies', []))
-" 2>/dev/null | grep -c 'critical' || true)
+      import json
+      with open('dependency-check-report/dependency-check-report.json') as f:
+          data = json.load(f)
+      print(data.get('dependencies', []))
+      " 2>/dev/null | grep -c 'critical' || true)
         echo "Critical CVEs: $CRIT"
       fi
 

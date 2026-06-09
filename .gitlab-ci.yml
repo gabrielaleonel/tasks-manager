@@ -117,7 +117,7 @@ docker-build:
     - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
     - docker push $CI_REGISTRY_IMAGE:latest
   only:
-    - master
+    - main
 
 # ====================
 # STAGE 6: DEPLOY STAGE
@@ -131,7 +131,7 @@ deploy-stage:
     name: staging
     url: http://staging.example.com
   only:
-    - master
+    - main
 
 # ====================
 # STAGE 7: DAST (OWASP ZAP)
@@ -149,7 +149,7 @@ dast:
       - zap-report.html
     when: always
   only:
-    - master
+    - main
 
 # ====================
 # STAGE 8: REVIEW (Quality Gate)
@@ -197,7 +197,7 @@ review:
     - sast
     - dependency-check
   only:
-    - master
+    - main
 
 # ====================
 # STAGE 9: DEPLOY PROD
@@ -212,7 +212,7 @@ deploy-prod:
     url: https://tasks.example.com
   when: manual
   only:
-    - master
+    - main
 
 # ====================
 # STAGE 10: MONITORING
@@ -234,4 +234,4 @@ monitoring:
       "
   when: always
   only:
-    - master
+    - main

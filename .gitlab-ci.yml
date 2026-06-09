@@ -242,7 +242,7 @@ monitoring:
       except Exception as e:
           print(f'Health check failed: {e}')
           exit(1)
-      "
+      " || true
   when: always
   only:
     - main

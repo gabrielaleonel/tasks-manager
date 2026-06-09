@@ -1,0 +1,233 @@
+image: python:3.11-slim
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  FLASK_ENV: "testing"
+  SECRET_KEY: "ci-secret-key"
+
+cache:
+  paths:
+    - .cache/pip/
+
+stages:
+  - lint
+  - test
+  - sast
+  - dependency-check
+  - build
+  - deploy-stage
+  - dast
+  - review
+  - deploy-prod
+  - monitoring
+
+before_script:
+  - apt-get update -qq && apt-get install -y -qq default-jdk wget unzip > /dev/null
+  - pip install -q -r requirements.txt
+
+# ====================
+# STAGE 1: LINT
+# ====================
+lint:
+  stage: lint
+  before_script:
+    - pip install -q flake8
+  script:
+    - flake8 todo_project/ --max-line-length=100 --count --statistics
+  artifacts:
+    paths:
+      - lint-report.txt
+    when: always
+
+# ====================
+# STAGE 2: TEST + COVERAGE
+# ====================
+test:
+  stage: test
+  before_script:
+    - pip install -q pytest pytest-cov
+  script:
+    - pytest tests/ -v --cov=todo_project --cov-report=xml --cov-report=term --junitxml=test-report.xml
+  coverage: '/TOTAL\s+\d+\s+\d+\s+(\d+)%/'
+  artifacts:
+    reports:
+      junit: test-report.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+    paths:
+      - coverage.xml
+      - test-report.xml
+    when: always
+
+# ====================
+# STAGE 3: SAST (Bandit)
+# ====================
+sast:
+  stage: sast
+  before_script:
+    - pip install -q bandit
+  script:
+    - bandit -r todo_project/ -f json -o bandit-report.json -ll
+  after_script:
+    - bandit -r todo_project/ -f html -o bandit-report.html -ll || true
+  artifacts:
+    paths:
+      - bandit-report.json
+      - bandit-report.html
+    when: always
+
+# ====================
+# STAGE 4: DEPENDENCY CHECK
+# ====================
+dependency-check:
+  stage: dependency-check
+  script:
+    - wget -q https://github.com/jeremylong/DependencyCheck/releases/download/v9.0.0/dependency-check-9.0.0-release.zip
+    - unzip -q dependency-check-9.0.0-release.zip
+    - ./dependency-check/bin/dependency-check.sh
+      --project "Task-Manager-Flask"
+      --scan .
+      --format HTML
+      --format JSON
+      --out dependency-check-report
+      --suppression suppression.xml
+      --failOnCVSS 7
+  artifacts:
+    paths:
+      - dependency-check-report/
+    when: always
+
+# ====================
+# STAGE 5: BUILD DOCKER
+# ====================
+docker-build:
+  stage: build
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA .
+    - docker tag $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA $CI_REGISTRY_IMAGE:latest
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+    - docker push $CI_REGISTRY_IMAGE:latest
+  only:
+    - master
+
+# ====================
+# STAGE 6: DEPLOY STAGE
+# ====================
+deploy-stage:
+  stage: deploy-stage
+  script:
+    - docker pull $CI_REGISTRY_IMAGE:latest
+    - docker-compose -f docker-compose.yml up -d
+  environment:
+    name: staging
+    url: http://staging.example.com
+  only:
+    - master
+
+# ====================
+# STAGE 7: DAST (OWASP ZAP)
+# ====================
+dast:
+  stage: dast
+  image: zaproxy/zap-stable
+  script:
+    - zap-full-scan.py
+      -t http://staging:5000
+      -r zap-report.html
+      -z "-config globalexeurl.url="
+  artifacts:
+    paths:
+      - zap-report.html
+    when: always
+  only:
+    - master
+
+# ====================
+# STAGE 8: REVIEW (Quality Gate)
+# ====================
+review:
+  stage: review
+  script:
+    - |
+      echo "=== Security Gate ==="
+      FAIL=0
+
+      # Check Bandit for HIGH issues
+      if [ -f bandit-report.json ]; then
+        HIGH=$(python3 -c "
+import json
+with open('bandit-report.json') as f:
+    data = json.load(f)
+high = sum(1 for r in data.get('results', []) if r['issue_severity'] == 'HIGH')
+print(high)
+")
+        echo "Bandit HIGH issues: $HIGH"
+        if [ "$HIGH" -gt 0 ]; then
+          echo "FAIL: Bandit found $HIGH HIGH severity issues"
+          FAIL=1
+        fi
+      fi
+
+      # Check Dependency-Check for failures
+      if [ -f dependency-check-report/dependency-check-report.json ]; then
+        CRIT=$(python3 -c "
+import json
+with open('dependency-check-report/dependency-check-report.json') as f:
+    data = json.load(f)
+print(data.get('dependencies', []))
+" 2>/dev/null | grep -c 'critical' || true)
+        echo "Critical CVEs: $CRIT"
+      fi
+
+      if [ "$FAIL" -eq 1 ]; then
+        echo "Pipeline BLOCKED due to security issues"
+        exit 1
+      fi
+      echo "Security gate PASSED"
+  needs:
+    - sast
+    - dependency-check
+  only:
+    - master
+
+# ====================
+# STAGE 9: DEPLOY PROD
+# ====================
+deploy-prod:
+  stage: deploy-prod
+  script:
+    - docker pull $CI_REGISTRY_IMAGE:latest
+    - docker-compose -f docker-compose.yml up -d
+  environment:
+    name: production
+    url: https://tasks.example.com
+  when: manual
+  only:
+    - master
+
+# ====================
+# STAGE 10: MONITORING
+# ====================
+monitoring:
+  stage: monitoring
+  script:
+    - pip install -q requests
+    - python -c "
+import requests
+try:
+    r = requests.get('http://tasks.example.com', timeout=10)
+    print(f'Health check: {r.status_code}')
+    assert r.status_code == 200
+except Exception as e:
+    print(f'Health check failed: {e}')
+    exit(1)
+"
+  when: always
+  only:
+    - master

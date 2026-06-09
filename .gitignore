@@ -127,4 +127,17 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Project specific
 todo_project/todo_project/site.db
+logs/
+*.db
+.env
+output/
+*.pdf
+dependency-check-report.*
+bandit-report.*
+zap-report.*
+coverage.xml
+.pytest_cache/
+__pycache__/

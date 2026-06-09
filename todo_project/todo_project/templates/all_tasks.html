@@ -2,37 +2,61 @@
 
 {% block content %}
 
-<!-- View All Tasks -->
+<div class="mb-3">
+  <form method="GET" action="{{ url_for('all_tasks') }}" class="form-inline">
+    <div class="input-group w-100">
+      <input type="text" name="q" class="form-control"
+             placeholder="Search tasks..." value="{{ query or '' }}"
+             maxlength="100">
+      <div class="input-group-append">
+        <button class="btn btn-outline-secondary" type="submit">Search</button>
+        {% if query %}
+        <a href="{{ url_for('all_tasks') }}" class="btn btn-outline-danger">Clear</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if query %}
+<p class="text-muted">
+  Search results for: <strong>{{ query }}</strong>
+  <span class="badge badge-info">{{ tasks|length }} found</span>
+</p>
+{% endif %}
+
 {% if tasks %}
 <table class="table table-bordered">
-    <thead>
-        <tr class="text-center">
-            <th scope="col">#</th>
-            <th scope="col" style="vertical-align: middle;">Task</th>
-            <th scope="col" style="width: 90px;">Update</th>
-            <th scope="col" style="width: 90px;">Delete</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for task in tasks %}
-        <tr>
-            <th scope="row" class="text-center">{{ loop.index }}</th>
-            <td>{{ task.content }}</td>
-            <td class="text-center">
-                <a href="{{ url_for('update_task', task_id=task.id) }}" class="btn btn-outline-secondary btn-sm">Update</a>
-            </td>
-            
-            <td class="text-center">
-                <a href="{{ url_for('delete_task', task_id=task.id) }}" class="btn btn-outline-danger btn-sm">Delete</a>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
+  <thead>
+    <tr class="text-center">
+      <th scope="col">#</th>
+      <th scope="col">Task</th>
+      <th scope="col" style="width: 90px;">Update</th>
+      <th scope="col" style="width: 90px;">Delete</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for task in tasks %}
+    <tr>
+      <th scope="row" class="text-center">{{ loop.index }}</th>
+      <td>{{ task.content }}</td>
+      <td class="text-center">
+        <a href="{{ url_for('update_task', task_id=task.id) }}"
+           class="btn btn-outline-secondary btn-sm">Update</a>
+      </td>
+      <td class="text-center">
+        <a href="{{ url_for('delete_task', task_id=task.id) }}"
+           class="btn btn-outline-danger btn-sm"
+           onclick="return confirm('Delete this task?')">Delete</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
 </table>
 {% else %}
 <legend>No Tasks to Display</legend>
 <p class="text-muted">
-    Click <a href="{{ url_for('add_task') }}">here</a> to Add Task
+  Click <a href="{{ url_for('add_task') }}">here</a> to Add Task
 </p>
 {% endif %}
 

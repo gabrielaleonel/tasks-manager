@@ -62,7 +62,7 @@ def add_security_headers(response):
     return response
 
 
-from todo_project import routes  # noqa: E402
+from todo_project import routes  # noqa: E402, F401
 
 with app.app_context():
     db.create_all()

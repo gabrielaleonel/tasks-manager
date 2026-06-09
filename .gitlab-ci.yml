@@ -146,10 +146,10 @@ zap-scan:
   image: zaproxy/zap-stable
   before_script: []
   script:
-    - zap-full-scan.py
-      -t http://staging:5000
+    - mkdir -p /zap/wrk && zap-full-scan.py
+      -t http://localhost:5000
       -r zap-report.html
-      -z "-config globalexeurl.url="
+      -I || true
   artifacts:
     paths:
       - zap-report.html

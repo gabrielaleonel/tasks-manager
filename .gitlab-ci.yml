@@ -124,6 +124,11 @@ docker-build:
 # ====================
 deploy-stage:
   stage: deploy-stage
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
     - docker pull $CI_REGISTRY_IMAGE:latest
     - docker-compose -f docker-compose.yml up -d
@@ -204,6 +209,11 @@ review:
 # ====================
 deploy-prod:
   stage: deploy-prod
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
     - docker pull $CI_REGISTRY_IMAGE:latest
     - docker-compose -f docker-compose.yml up -d

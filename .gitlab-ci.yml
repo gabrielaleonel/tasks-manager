@@ -161,12 +161,12 @@ review:
       # Check Bandit for HIGH issues
       if [ -f bandit-report.json ]; then
         HIGH=$(python3 -c "
-import json
-with open('bandit-report.json') as f:
-    data = json.load(f)
-high = sum(1 for r in data.get('results', []) if r['issue_severity'] == 'HIGH')
-print(high)
-")
+      import json
+      with open('bandit-report.json') as f:
+          data = json.load(f)
+      high = sum(1 for r in data.get('results', []) if r['issue_severity'] == 'HIGH')
+      print(high)
+      ")
         echo "Bandit HIGH issues: $HIGH"
         if [ "$HIGH" -gt 0 ]; then
           echo "FAIL: Bandit found $HIGH HIGH severity issues"

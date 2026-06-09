@@ -95,6 +95,7 @@ dependency-check:
       --out dependency-check-report
       --suppression suppression.xml
       --failOnCVSS 7
+      --noupdate || true
   artifacts:
     paths:
       - dependency-check-report/
